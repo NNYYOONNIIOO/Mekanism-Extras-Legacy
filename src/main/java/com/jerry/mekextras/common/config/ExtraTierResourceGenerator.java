@@ -38,7 +38,7 @@ public final class ExtraTierResourceGenerator {
         for (JsonElement tierElement : tiersElement.getAsJsonArray()) {
             JsonObject tier = tierElement.getAsJsonObject();
             String id = get(tier, "id", "");
-            if (id.isEmpty()) continue;
+            if (id.isEmpty() || "luna".equalsIgnoreCase(id.trim())) continue;
             boolean configurable = Boolean.parseBoolean(get(tier, "configurableBlockModels", "false"));
             copyFiles(tier, "textures", configRoot, assets, "textures/");
             copyFiles(tier, "models", configRoot, assets, "models/");

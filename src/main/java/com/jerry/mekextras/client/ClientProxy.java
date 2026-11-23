@@ -21,6 +21,7 @@ import com.jerry.mekextras.client.resource.TierResourcePackInjector;
 import com.jerry.mekextras.client.render.item.ExtraRenderTierChemicalDissolutionChamberItem;
 import com.jerry.mekextras.client.render.item.ExtraRenderTierIsotopicCentrifugeItem;
 import com.jerry.mekextras.client.render.item.ExtraRenderTierNutritionalLiquifierItem;
+import com.jerry.mekextras.client.render.item.LegacyMachineTierTexture;
 import com.jerry.mekextras.client.render.item.RenderExtraEnergyCubeItem;
 import com.jerry.mekextras.client.render.item.RenderExtraFluidTankItem;
 import com.jerry.mekextras.client.render.tileentity.RenderExtraBin;
@@ -86,6 +87,7 @@ import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.registry.ClientRegistry;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.relauncher.Side;
@@ -93,14 +95,25 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import java.util.HashMap;
+import java.util.Map;
+
 @SideOnly(Side.CLIENT)
 public class ClientProxy extends CommonProxy {
 
     private static final Logger LOGGER = LogManager.getLogger("MekanismExtras");
+    private final Map<ModelResourceLocation, ItemLayerWrapper> legacyMachineItemModels = new HashMap<>();
 
     public ClientProxy() {
         TierResourcePackInjector.install();
         MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    @Override
+    public void preInit() {
+        // CTM registers its LOWEST-priority bake listener in preInit. The optional load order in
+        // MekanismExtras ensures this listener runs after CTM without requiring CTM to be installed.
+        MinecraftForge.EVENT_BUS.register(new LateLegacyMachineModelBakeHandler(legacyMachineItemModels));
     }
 
     private static void ensureSelectionWireframeNamespace() {
@@ -216,6 +229,8 @@ public class ClientProxy extends CommonProxy {
     @SubscribeEvent
     public void onModelBake(ModelBakeEvent event) {
         IRegistry<ModelResourceLocation, IBakedModel> registry = event.getModelRegistry();
+        legacyMachineItemModels.clear();
+        LegacyMachineTierTexture.clear();
         RenderExtraFluidTankItem.resetDisplayInts();
         int boundModels = 0;
         for (Item item : ForgeRegistries.ITEMS) {
@@ -249,18 +264,47 @@ public class ClientProxy extends CommonProxy {
             } else if (path.endsWith("_dissolution_chamber")) {
                 ItemLayerWrapper wrapper = new ConfiguredItemLayerWrapper(baked);
                 registry.putObject(location, wrapper);
+                legacyMachineItemModels.put(location, wrapper);
                 ExtraRenderTierChemicalDissolutionChamberItem.registerModel(item, wrapper);
             } else if (path.endsWith("_nutritional_liquifier")) {
                 ItemLayerWrapper wrapper = new ConfiguredItemLayerWrapper(baked);
                 registry.putObject(location, wrapper);
+                legacyMachineItemModels.put(location, wrapper);
                 ExtraRenderTierNutritionalLiquifierItem.registerModel(item, wrapper);
             } else if (path.endsWith("_isotopic_centrifuge")) {
                 ItemLayerWrapper wrapper = new ConfiguredItemLayerWrapper(baked);
                 registry.putObject(location, wrapper);
+                legacyMachineItemModels.put(location, wrapper);
                 ExtraRenderTierIsotopicCentrifugeItem.registerModel(item, wrapper);
             }
         }
         LOGGER.info("Bound {} Mekanism Extras configured inventory models", boundModels);
+    }
+
+    /** Restores the TESR models after CTM wraps models whose placeholder texture has CTM metadata. */
+    public static final class LateLegacyMachineModelBakeHandler {
+        private final Map<ModelResourceLocation, ItemLayerWrapper> models;
+
+        private LateLegacyMachineModelBakeHandler(Map<ModelResourceLocation, ItemLayerWrapper> models) {
+            this.models = models;
+        }
+
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public void onModelBake(ModelBakeEvent event) {
+            IRegistry<ModelResourceLocation, IBakedModel> registry = event.getModelRegistry();
+            int restored = 0;
+            for (Map.Entry<ModelResourceLocation, ItemLayerWrapper> entry : models.entrySet()) {
+                if (registry.getObject(entry.getKey()) != entry.getValue()) {
+                    // These items draw their own geometry and textures, so CTM's baked quads are
+                    // unused. Reuse the original wrapper to retain its transform and TESR binding.
+                    registry.putObject(entry.getKey(), entry.getValue());
+                    restored++;
+                }
+            }
+            if (restored > 0) {
+                LOGGER.info("Restored {} legacy machine item renderers after model bake", restored);
+            }
+        }
     }
 
     @Override

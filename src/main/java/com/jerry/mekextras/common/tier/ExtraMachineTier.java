@@ -17,8 +17,7 @@ public enum ExtraMachineTier implements IAdvancedTier {
     ABSOLUTE(AdvancedTier.ABSOLUTE, 11),
     SUPREME(AdvancedTier.SUPREME, 13),
     COSMIC(AdvancedTier.COSMIC, 15),
-    INFINITE(AdvancedTier.INFINITE, 17),
-    LUNA(AdvancedTier.LUNA, 21);
+    INFINITE(AdvancedTier.INFINITE, 17);
 
     public final int processes;
     private final AdvancedTier advancedTier;
@@ -66,7 +65,6 @@ public enum ExtraMachineTier implements IAdvancedTier {
             case COSMIC:
                 return "elite";
             case INFINITE:
-            case LUNA:
                 return "ultimate";
             default:
                 return "basic";

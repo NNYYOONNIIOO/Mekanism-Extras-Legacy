@@ -14,8 +14,7 @@ public enum ExtraConductorTier implements IAdvancedTier {
     ABSOLUTE(AdvancedTier.ABSOLUTE, 5, 10, 500_000, new ColourRGBA(0.2, 0.2, 0.2, 1)),
     SUPREME(AdvancedTier.SUPREME, 5, 40, 2_500_000, new ColourRGBA(0.2, 0.2, 0.2, 1)),
     COSMIC(AdvancedTier.COSMIC, 5, 160, 12_500_000, new ColourRGBA(0.2, 0.2, 0.2, 1)),
-    INFINITE(AdvancedTier.INFINITE, 5, 640, 62_500_000, new ColourRGBA(0.2, 0.2, 0.2, 1)),
-    LUNA(AdvancedTier.LUNA, 5, 2_560, 312_500_000, new ColourRGBA(0.2, 0.2, 0.2, 1));
+    INFINITE(AdvancedTier.INFINITE, 5, 640, 62_500_000, new ColourRGBA(0.2, 0.2, 0.2, 1));
 
     private final AdvancedTier advancedTier;
     private final double inverseConduction;

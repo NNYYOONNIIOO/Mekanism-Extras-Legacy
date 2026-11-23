@@ -6,7 +6,6 @@ import com.jerry.mekextras.common.tier.ExtraMachineTier;
 import mekanism.client.MekanismClient;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.client.render.item.ItemLayerWrapper;
-import mekanism.client.render.item.MekanismItemStackRenderer;
 import mekanism.common.util.MekanismUtils;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType;
@@ -17,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.HashMap;
 import java.util.Map;
 
-public class ExtraRenderTierChemicalDissolutionChamberItem extends MekanismItemStackRenderer {
+public class ExtraRenderTierChemicalDissolutionChamberItem extends LegacyMachineItemRenderer {
     private static final Map<Item, ItemLayerWrapper> MODELS = new HashMap<>();
     private static final ExtraModelTierChemicalDissolutionChamber CUBE = new ExtraModelTierChemicalDissolutionChamber();
 
@@ -31,18 +30,15 @@ public class ExtraRenderTierChemicalDissolutionChamberItem extends MekanismItemS
         GlStateManager.rotate(180, 0, 0, 1);
         GlStateManager.translate(0.05F, -1.001F, 0.05F);
         ExtraMachineTier tier = ExtraMachineTier.byIndex(ItemBlockExtraMachine.getTier(stack).ordinal());
-        MekanismRenderer.resetColor();
-        MekanismRenderer.bindTexture(MekanismUtils.getResource("mekanism_extras", MekanismUtils.ResourceType.RENDER,
-                "ChemicalDissolutionChamber_" + tierSuffix(tier) + "_detail.png"));
-        CUBE.renderTier(0.0625F);
-        MekanismRenderer.bindTexture(MekanismUtils.getResource("mekanism_extras", MekanismUtils.ResourceType.RENDER,
-                "ChemicalDissolutionChamber_" + tierSuffix(tier) + "_mask.png"));
         int tierColor = tier.getAdvanceTier().getDisplayColor(MekanismClient.ticksPassed);
-        MekanismRenderer.color(0xFF000000 | tierColor);
-        CUBE.renderTier(0.0625F);
-        MekanismRenderer.resetColor();
+        renderTier(MekanismUtils.getResource("mekanism_extras", MekanismUtils.ResourceType.RENDER,
+                        "ChemicalDissolutionChamber_" + tierSuffix(tier) + "_detail.png"),
+                MekanismUtils.getResource("mekanism_extras", MekanismUtils.ResourceType.RENDER,
+                        "ChemicalDissolutionChamber_" + tierSuffix(tier) + "_mask.png"),
+                tierColor, () -> CUBE.renderTier(0.0625F));
         MekanismRenderer.bindTexture(MekanismUtils.getResource(MekanismUtils.ResourceType.RENDER, "ChemicalDissolutionChamber.png"));
-        CUBE.render(0.0625F, false);
+        // Draw the glass after the opaque parts with the same blend state as the placed machine.
+        CUBE.render(0.0625F, true);
         GlStateManager.popMatrix();
     }
 

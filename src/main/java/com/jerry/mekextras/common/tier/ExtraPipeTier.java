@@ -13,8 +13,7 @@ public enum ExtraPipeTier implements IAdvancedTier {
     ABSOLUTE(AdvancedTier.ABSOLUTE, 256_000, 25_600),
     SUPREME(AdvancedTier.SUPREME, 1_024_000, 102_400),
     COSMIC(AdvancedTier.COSMIC, 4_096_000, 409_600),
-    INFINITE(AdvancedTier.INFINITE, 16_384_000, 1_638_400),
-    LUNA(AdvancedTier.LUNA, 65_536_000, 6_553_600);
+    INFINITE(AdvancedTier.INFINITE, 16_384_000, 1_638_400);
 
     private final AdvancedTier advancedTier;
     private final int capacity;

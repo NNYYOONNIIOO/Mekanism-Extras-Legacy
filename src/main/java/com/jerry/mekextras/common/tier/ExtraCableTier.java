@@ -13,8 +13,7 @@ public enum ExtraCableTier implements IAdvancedTier {
     ABSOLUTE(AdvancedTier.ABSOLUTE, 1_600_000),
     SUPREME(AdvancedTier.SUPREME, 8_000_000),
     COSMIC(AdvancedTier.COSMIC, 40_000_000),
-    INFINITE(AdvancedTier.INFINITE, 200_000_000),
-    LUNA(AdvancedTier.LUNA, 1_000_000_000);
+    INFINITE(AdvancedTier.INFINITE, 200_000_000);
 
     private final AdvancedTier advancedTier;
     private final int capacity;

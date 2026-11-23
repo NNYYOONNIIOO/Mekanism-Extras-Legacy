@@ -843,7 +843,7 @@ public class TileEntityExtraFactory extends TileEntityMachine implements IComput
     @Nullable
     private ExtraFactoryTier getNextFactoryUpgradeTier(BaseTier upgradeTier) {
         int nextTier = tier.ordinal() + 1;
-        if (nextTier >= ExtraFactoryTier.values().length || ExtraFactoryTier.values()[nextTier] == ExtraFactoryTier.LUNA
+        if (nextTier >= ExtraFactoryTier.values().length
               || upgradeTier.ordinal() != nextTier) {
             return null;
         }

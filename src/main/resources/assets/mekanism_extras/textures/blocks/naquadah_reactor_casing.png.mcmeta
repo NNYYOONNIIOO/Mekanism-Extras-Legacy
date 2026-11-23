@@ -15,16 +15,10 @@
           "block": "mekanism_extras:naquadah_reactor_controller"
         },
         {
-          "block": "mekanism_extras:naquadah_reactor_controller_on"
-        },
-        {
           "block": "mekanism_extras:naquadah_reactor_logic_adapter"
         },
         {
           "block": "mekanism_extras:naquadah_reactor_port"
-        },
-        {
-          "block": "mekanism_extras:naquadah_reactor_port_output"
         }
       ]
     }

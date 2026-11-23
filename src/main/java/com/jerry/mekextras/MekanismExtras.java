@@ -38,7 +38,7 @@ import org.apache.logging.log4j.Logger;
 
 @Mod(modid = MekanismExtras.MODID, name = MekanismExtras.NAME, version = MekanismExtras.VERSION,
       acceptedMinecraftVersions = "[1.12.2]",
-      dependencies = "required-after:mekanism;required-after:mekceumoremachine",
+      dependencies = "required-after:mekanism;required-after:mekceumoremachine;after:ctm",
       customProperties = {
             @Mod.CustomProperty(k = "license", v = "MIT"),
             @Mod.CustomProperty(k = "issueTrackerUrl", v = "https://github.com/Jerry-Modding/Mekanism-Extras/issues"),
@@ -49,7 +49,7 @@ public class MekanismExtras implements IModule {
 
     public static final String MODID = "mekanism_extras";
     public static final String NAME = "Mekanism Extras Legacy";
-    public static final String VERSION = "1.1.2";
+    public static final String VERSION = "1.1.5";
 
     @SidedProxy(clientSide = "com.jerry.mekextras.client.ClientProxy", serverSide = "com.jerry.mekextras.common.CommonProxy")
     public static CommonProxy proxy;
@@ -57,7 +57,7 @@ public class MekanismExtras implements IModule {
     @Mod.Instance(MekanismExtras.MODID)
     public static MekanismExtras instance;
 
-    public static Version versionNumber = new Version(1, 1, 0);
+    public static Version versionNumber = new Version(1, 1, 5);
 
     public static CreativeTabExtra tabExtra = new CreativeTabExtra();
 

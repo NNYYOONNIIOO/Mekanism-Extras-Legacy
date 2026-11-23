@@ -6,8 +6,7 @@ public enum ExtraAlloyTier implements IAdvancedTier {
 
     THERMONUCLEAR("thermonuclear", AdvancedTier.SUPREME),
     SHINING("shining", AdvancedTier.COSMIC),
-    SPECTRUM("spectrum", AdvancedTier.INFINITE),
-    LUNA("luna", AdvancedTier.LUNA);
+    SPECTRUM("spectrum", AdvancedTier.INFINITE);
 
     public final String name;
     public final AdvancedTier advancedTier;

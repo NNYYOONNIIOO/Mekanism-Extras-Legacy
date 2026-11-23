@@ -9,8 +9,6 @@ import java.util.List;
 public final class ExtraLateMixinLoader implements ILateMixinLoader {
 
     private static final String CONFIG = "mixins.mekanism_extras.json";
-
-
     @Override
     public List<String> getMixinConfigs() {
         return Collections.singletonList(CONFIG);

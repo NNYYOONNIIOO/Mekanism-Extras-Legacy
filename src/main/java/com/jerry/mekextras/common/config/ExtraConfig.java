@@ -14,10 +14,12 @@ import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 import javax.annotation.Nullable;
 import java.io.File;
-import java.io.Reader;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -99,7 +101,6 @@ public class ExtraConfig {
         infinite.addProperty("frameTicks", 7.0F);
         infinite.add("paletteOrder", intArray(0, 1, 2, 3, 4, 5));
         tiers.add(infinite);
-        tiers.add(lunaTierJson());
         root.add("tiers", tiers);
         JsonObject transmitters = new JsonObject();
         for (String type : new String[]{"universal_cable", "mechanical_pipe", "pressurized_tube",
@@ -177,12 +178,14 @@ public class ExtraConfig {
                 file = new File(configDirectory, "tiers.json");
             }
             JsonObject root = null;
+            byte[] originalContents = null;
             if (enableConfigurableTiers) {
                 if (!file.isFile()) {
                     writeDefaultTierConfig(file);
                 }
-                try (Reader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
-                    JsonElement parsed = new JsonParser().parse(reader);
+                try {
+                    originalContents = Files.readAllBytes(file.toPath());
+                    JsonElement parsed = new JsonParser().parse(new String(originalContents, StandardCharsets.UTF_8));
                     if (!parsed.isJsonObject()) {
                         throw new IllegalArgumentException("The root must be a JSON object");
                     }
@@ -195,7 +198,11 @@ public class ExtraConfig {
                 writeBuiltinTierSpecs();
                 return true;
             }
+            boolean removedLuna = removeLegacyLuna(root);
             readTierConfig(root);
+            if (removedLuna) {
+                saveMigratedTierConfig(file, root, originalContents);
+            }
             return true;
         } catch (RuntimeException exception) {
             TIER_SPECS.clear();
@@ -211,6 +218,77 @@ public class ExtraConfig {
                 throw exception;
             }
             return false;
+        }
+    }
+
+    /** Remove the old test tier while preserving the other definitions and their upgrade order. */
+    private static boolean removeLegacyLuna(JsonObject root) {
+        JsonArray tiers = getArray(root, "tiers");
+        if (tiers == null) return false;
+        int lunaIndex = -1;
+        String predecessor = null;
+        for (int i = 0; i < tiers.size(); i++) {
+            if (!tiers.get(i).isJsonObject()) continue;
+            JsonObject entry = tiers.get(i).getAsJsonObject();
+            String id = getString(entry, "id", "");
+            if ("luna".equalsIgnoreCase(id.trim())) {
+                if (lunaIndex >= 0) throw new IllegalArgumentException("Duplicate tier id: luna");
+                lunaIndex = i;
+                predecessor = getString(entry, "installedFrom", "infinite");
+            }
+        }
+        if (lunaIndex < 0) return false;
+        tiers.remove(lunaIndex);
+        for (JsonElement element : tiers) {
+            if (!element.isJsonObject()) continue;
+            JsonObject entry = element.getAsJsonObject();
+            String from = getString(entry, "installedFrom", "");
+            if ("luna".equalsIgnoreCase(from.trim())) {
+                entry.addProperty("installedFrom", predecessor);
+            }
+        }
+        String oldDescription = "Mekanism Extras Legacy tier definitions. Built-in tier IDs are absolute, supreme, cosmic, infinite and luna.";
+        if (oldDescription.equals(getString(root, "description", ""))) {
+            root.addProperty("description", "Mekanism Extras Legacy tier definitions. Built-in tier IDs are absolute, supreme, cosmic and infinite.");
+        }
+        return true;
+    }
+
+    /** Save only after validation and preserve an exact copy of the original file. */
+    private static void saveMigratedTierConfig(File file, JsonObject root, byte[] originalContents) {
+        Path temporary = null;
+        try {
+            Path path = file.toPath().toAbsolutePath();
+            if (!Arrays.equals(originalContents, Files.readAllBytes(path))) {
+                throw new IllegalStateException("Tier configuration changed during migration");
+            }
+            Path backup = Files.createTempFile(path.getParent(), file.getName() + ".before-luna-", ".bak");
+            Files.write(backup, originalContents);
+            temporary = Files.createTempFile(path.getParent(), file.getName() + ".", ".tmp");
+            Files.write(temporary, (GSON.toJson(root) + System.lineSeparator()).getBytes(StandardCharsets.UTF_8));
+            if (!Arrays.equals(originalContents, Files.readAllBytes(path))) {
+                throw new IllegalStateException("Tier configuration changed during migration");
+            }
+            try {
+                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+            if (com.jerry.mekextras.MekanismExtras.logger != null) {
+                com.jerry.mekextras.MekanismExtras.logger.info("Removed the old Luna test tier from {}; original saved to {}", path, backup);
+            }
+        } catch (Exception exception) {
+            if (com.jerry.mekextras.MekanismExtras.logger != null) {
+                com.jerry.mekextras.MekanismExtras.logger.warn(
+                      "Could not save the tier configuration without Luna; using the remaining tiers in memory", exception);
+            }
+        } finally {
+            if (temporary != null) {
+                try {
+                    Files.deleteIfExists(temporary);
+                } catch (Exception ignored) {
+                }
+            }
         }
     }
 
@@ -478,25 +556,6 @@ public class ExtraConfig {
             }
             TIER_SPECS.put(tier, spec);
         }
-        // Older four-tier configurations remain valid after adding Luna.
-        if (!TIER_SPECS.containsKey(AdvancedTier.LUNA)) {
-            TierSpec luna = defaultLunaSpec();
-            for (AdvancedTier candidate : AdvancedTier.values()) {
-                if (candidate == AdvancedTier.LUNA || !TIER_SPECS.containsKey(candidate)) continue;
-                boolean hasSuccessor = false;
-                for (TierSpec spec : TIER_SPECS.values()) {
-                    if (spec.installedFromMatches(candidate)) {
-                        hasSuccessor = true;
-                        break;
-                    }
-                }
-                if (!hasSuccessor) {
-                    luna.installedFrom = candidate.name().toLowerCase(Locale.ROOT);
-                    break;
-                }
-            }
-            TIER_SPECS.put(AdvancedTier.LUNA, luna);
-        }
         for (AdvancedTier tier : AdvancedTier.values()) {
             if (!TIER_SPECS.containsKey(tier)) {
                 throw new IllegalArgumentException("Missing required tier definition: " + tier.name());
@@ -565,21 +624,12 @@ public class ExtraConfig {
         infinite.frameTicks = 7.0F;
         infinite.animated = true;
         TIER_SPECS.put(AdvancedTier.INFINITE, infinite);
-        TIER_SPECS.put(AdvancedTier.LUNA, defaultLunaSpec());
     }
 
-    private static TierSpec defaultLunaSpec() {
-        TierSpec luna = new TierSpec(AdvancedTier.LUNA, "luna", "Luna", 0xFFFFFF);
-        luna.installedFrom = "infinite";
-        luna.alloyItem = "mekanism_extras:alloy_luna";
-        luna.localizations.put("en_us", "Luna");
-        luna.localizations.put("zh_cn", "Luna");
-        return luna;
-    }
 
     private static void writeDefaultTierConfig(File file) {
         JsonObject root = getTemplate();
-        root.addProperty("description", "Mekanism Extras Legacy tier definitions. Built-in tier IDs are absolute, supreme, cosmic, infinite and luna.");
+        root.addProperty("description", "Mekanism Extras Legacy tier definitions. Built-in tier IDs are absolute, supreme, cosmic and infinite.");
         try {
             Files.createDirectories(file.getParentFile().toPath());
             try (Writer writer = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
@@ -590,39 +640,6 @@ public class ExtraConfig {
         }
     }
 
-    private static JsonObject lunaTierJson() {
-        JsonObject tier = new JsonObject();
-        tier.addProperty("id", "luna");
-        tier.addProperty("displayName", "Luna");
-        tier.addProperty("localizationKey", "tier.mekanism_extras.luna");
-        JsonObject localizations = new JsonObject();
-        localizations.addProperty("en_us", "Luna");
-        localizations.addProperty("zh_cn", "Luna");
-        tier.add("localizations", localizations);
-        tier.addProperty("color", "ffffff");
-        tier.addProperty("animated", false);
-        tier.addProperty("obtainable", true);
-        tier.addProperty("installedFrom", "infinite");
-        tier.addProperty("installerItem", "mekanism_extras:luna_tier_installer");
-        tier.addProperty("controlCircuitItem", "mekanism_extras:luna_control_circuit");
-        tier.addProperty("alloyItem", "mekanism_extras:alloy_luna");
-        tier.addProperty("alloyOreDictionary", "alloyLuna");
-        JsonObject values = new JsonObject();
-        values.addProperty("extraFactoryProcesses", 21);
-        values.addProperty("extraMachineProcesses", 21);
-        values.addProperty("cableCapacity", 1000000000);
-        values.addProperty("mechanicalPipeCapacity", 65536000);
-        values.addProperty("mechanicalPipePull", 6553600);
-        values.addProperty("pressurizedTubeCapacity", 16777216);
-        values.addProperty("pressurizedTubePull", 4194304);
-        values.addProperty("transporterSpeed", 70);
-        values.addProperty("transporterPull", 64);
-        values.addProperty("conductorInverseConduction", 5);
-        values.addProperty("conductorHeatCapacity", 2560);
-        values.addProperty("conductorInsulation", 312500000);
-        tier.add("values", values);
-        return tier;
-    }
 
     private static JsonObject tierJson(String id, String displayName, String color, boolean animated,
                                        @Nullable String[] palette, String texturePrefix, String modelPrefix,
@@ -797,7 +814,6 @@ public class ExtraConfig {
             case "supreme": return "absolute";
             case "cosmic": return "supreme";
             case "infinite": return "cosmic";
-            case "luna": return "infinite";
             default: return "";
         }
     }

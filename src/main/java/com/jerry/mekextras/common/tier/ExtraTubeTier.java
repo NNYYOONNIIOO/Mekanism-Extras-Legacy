@@ -13,8 +13,7 @@ public enum ExtraTubeTier implements IAdvancedTier {
     ABSOLUTE(AdvancedTier.ABSOLUTE, 65_536, 16_384),
     SUPREME(AdvancedTier.SUPREME, 262_144, 65_536),
     COSMIC(AdvancedTier.COSMIC, 1_048_576, 262_144),
-    INFINITE(AdvancedTier.INFINITE, 4_194_304, 1_048_576),
-    LUNA(AdvancedTier.LUNA, 16_777_216, 4_194_304);
+    INFINITE(AdvancedTier.INFINITE, 4_194_304, 1_048_576);
 
     private final AdvancedTier advancedTier;
     private final int capacity;

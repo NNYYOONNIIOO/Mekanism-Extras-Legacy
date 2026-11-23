@@ -5,7 +5,6 @@ import com.jerry.mekextras.common.tier.ExtraMachineTier;
 import mekanism.client.MekanismClient;
 import mekanism.client.render.MekanismRenderer;
 import mekanism.client.render.item.ItemLayerWrapper;
-import mekanism.client.render.item.MekanismItemStackRenderer;
 import mekanism.common.util.MekanismUtils;
 import mekceumoremachine.client.model.machine.ModelTierIsotopicCentrifuge;
 import net.minecraft.client.renderer.GlStateManager;
@@ -17,7 +16,7 @@ import org.jetbrains.annotations.NotNull;
 import java.util.HashMap;
 import java.util.Map;
 
-public class ExtraRenderTierIsotopicCentrifugeItem extends MekanismItemStackRenderer {
+public class ExtraRenderTierIsotopicCentrifugeItem extends LegacyMachineItemRenderer {
     private static final Map<Item, ItemLayerWrapper> MODELS = new HashMap<>();
     private static final ModelTierIsotopicCentrifuge CUBE = new ModelTierIsotopicCentrifuge();
 
@@ -32,18 +31,15 @@ public class ExtraRenderTierIsotopicCentrifugeItem extends MekanismItemStackRend
         GlStateManager.rotate(180, 0, 0, 1);
         GlStateManager.scale(0.6F, 0.6F, 0.6F);
         GlStateManager.translate(0, -0.55F, 0);
-        MekanismRenderer.resetColor();
-        MekanismRenderer.bindTexture(MekanismUtils.getResource("mekanism_extras", MekanismUtils.ResourceType.RENDER,
-                "IsotopicCentrifuge_" + tierSuffix(tier) + "_detail.png"));
-        CUBE.renderTier(0.0625F);
-        MekanismRenderer.bindTexture(MekanismUtils.getResource("mekanism_extras", MekanismUtils.ResourceType.RENDER,
-                "IsotopicCentrifuge_" + tierSuffix(tier) + "_mask.png"));
         int tierColor = tier.getAdvanceTier().getDisplayColor(MekanismClient.ticksPassed);
-        MekanismRenderer.color(0xFF000000 | tierColor);
-        CUBE.renderTier(0.0625F);
-        MekanismRenderer.resetColor();
+        renderTier(MekanismUtils.getResource("mekanism_extras", MekanismUtils.ResourceType.RENDER,
+                        "IsotopicCentrifuge_" + tierSuffix(tier) + "_detail.png"),
+                MekanismUtils.getResource("mekanism_extras", MekanismUtils.ResourceType.RENDER,
+                        "IsotopicCentrifuge_" + tierSuffix(tier) + "_mask.png"),
+                tierColor, () -> CUBE.renderTier(0.0625F));
         MekanismRenderer.bindTexture(MekanismUtils.getResource("mekanism_extras", MekanismUtils.ResourceType.RENDER, "IsotopicCentrifuge.png"));
-        CUBE.render(0.0625F, false);
+        // MoreMachine's model only renders its glass when this flag is true.
+        CUBE.render(0.0625F, true);
         GlStateManager.popMatrix();
     }
 

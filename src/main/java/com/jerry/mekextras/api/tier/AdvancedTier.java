@@ -12,8 +12,7 @@ public enum AdvancedTier implements IAdvancedTier {
     ABSOLUTE("Absolute", 0xE8E983, EnumColor.BRIGHT_GREEN),
     SUPREME("Supreme", 0xE65249, EnumColor.DARK_RED),
     COSMIC("Cosmic", 0xFACEF7, EnumColor.AQUA),
-    INFINITE("Infinite", 0xDFD9AB, EnumColor.PURPLE),
-    LUNA("Luna", 0xFFFFFF, EnumColor.WHITE);
+    INFINITE("Infinite", 0xDFD9AB, EnumColor.PURPLE);
 
     private static final AdvancedTier[] TIERS = values();
 
@@ -84,7 +83,7 @@ public enum AdvancedTier implements IAdvancedTier {
 
     @Override
     public BaseTier getBaseTier() {
-        return this == LUNA ? BaseTier.ULTIMATE : BaseTier.values()[ordinal()];
+        return BaseTier.values()[ordinal()];
     }
 
     public static AdvancedTier byIndex(int index) {

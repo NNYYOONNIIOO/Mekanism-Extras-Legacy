@@ -13,8 +13,7 @@ public enum ExtraTransporterTier implements IAdvancedTier {
     ABSOLUTE(AdvancedTier.ABSOLUTE, 30, 4),
     SUPREME(AdvancedTier.SUPREME, 40, 8),
     COSMIC(AdvancedTier.COSMIC, 50, 16),
-    INFINITE(AdvancedTier.INFINITE, 60, 32),
-    LUNA(AdvancedTier.LUNA, 70, 64);
+    INFINITE(AdvancedTier.INFINITE, 60, 32);
 
     private final AdvancedTier advancedTier;
     private final int speed;

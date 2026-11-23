@@ -30,7 +30,8 @@ public final class TierResourcePackInjector {
             field.setAccessible(true);
             List<IResourcePack> packs = (List<IResourcePack>) field.get(Minecraft.getMinecraft());
             packs.removeIf(pack -> pack instanceof TierResourcePack);
-            packs.add(new TierResourcePack());
+            // FML has already added mod packs during construction. Keep generated assets below them as a fallback.
+            packs.add(Math.min(1, packs.size()), new TierResourcePack());
         } catch (ReflectiveOperationException | RuntimeException exception) {
             com.jerry.mekextras.MekanismExtras.logger.warn(
                   "Configurable tier resource pack is unavailable; built-in tier assets remain active", exception);

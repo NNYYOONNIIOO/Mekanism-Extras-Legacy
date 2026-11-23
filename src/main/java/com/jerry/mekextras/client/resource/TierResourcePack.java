@@ -29,12 +29,7 @@ import java.util.Set;
 @SideOnly(Side.CLIENT)
 public final class TierResourcePack implements IResourcePack {
 
-    private final File packRoot;
-
-    public TierResourcePack() {
-        File configDirectory = ExtraConfig.getConfigDirectory();
-        this.packRoot = configDirectory == null ? null : new File(configDirectory, "resourcepack");
-    }
+    private volatile File packRoot;
 
     @Override
     public InputStream getInputStream(ResourceLocation location) throws IOException {
@@ -93,10 +88,18 @@ public final class TierResourcePack implements IResourcePack {
 
     @Nullable
     private File resolve(ResourceLocation location) {
-        if (packRoot == null || !"mekanism_extras".equals(location.getNamespace())) return null;
-        File file = new File(packRoot, "assets/" + location.getNamespace() + "/" + location.getPath());
+        if (!"mekanism_extras".equals(location.getNamespace())) return null;
+        File rootDirectory = packRoot;
+        if (rootDirectory == null) {
+            // The client proxy is constructed before preInit sets the configuration directory.
+            File configDirectory = ExtraConfig.getConfigDirectory();
+            if (configDirectory == null) return null;
+            rootDirectory = new File(configDirectory, "resourcepack");
+            packRoot = rootDirectory;
+        }
+        File file = new File(rootDirectory, "assets/" + location.getNamespace() + "/" + location.getPath());
         try {
-            String root = packRoot.getCanonicalPath() + File.separator;
+            String root = rootDirectory.getCanonicalPath() + File.separator;
             if (!file.getCanonicalPath().startsWith(root)) return null;
         } catch (IOException exception) {
             return null;
